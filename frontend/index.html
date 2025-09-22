@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🌿 نظام تصنيف أمراض النباتات</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            margin-top: 30px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 1.2em;
+        }
+        
+        .upload-area {
+            border: 3px dashed #3498db;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            margin: 20px 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+        
+        .upload-area:hover {
+            background: #e8f4fd;
+            border-color: #2980b9;
+        }
+        
+        .upload-area.dragover {
+            background: #d4edff;
+            border-color: #1abc9c;
+        }
+        
+        .upload-icon {
+            font-size: 60px;
+            color: #3498db;
+            margin-bottom: 15px;
+        }
+        
+        #image-preview {
+            max-width: 100%;
+            max-height: 300px;
+            margin: 20px auto;
+            display: none;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .controls {
+            text-align: center;
+            margin: 30px 0;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 18px;
+            border-radius: 50px;
+            cursor: pointer;
+            margin: 10px;
+            transition: all 0.3s ease;
+            min-width: 200px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        
+        button:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .result {
+            background: #ecf0f1;
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 30px;
+            display: none;
+            border-left: 5px solid #2ecc71;
+        }
+        
+        .result.error {
+            border-left-color: #e74c3c;
+            background: #ffeaea;
+        }
+        
+        .result-title {
+            color: #2c3e50;
+            font-size: 1.4em;
+            margin-bottom: 15px;
+        }
+        
+        .result-class {
+            color: #27ae60;
+            font-weight: bold;
+            font-size: 1.3em;
+            margin: 10px 0;
+        }
+        
+        .result-confidence {
+            color: #e74c3c;
+            font-weight: bold;
+            font-size: 1.1em;
+        }
+        
+        .result-message {
+            color: #7f8c8d;
+            margin-top: 10px;
+            font-style: italic;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 30px 0;
+        }
+        
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #7f8c8d;
+            font-size: 0.9em;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            button {
+                width: 100%;
+                margin: 5px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌿 نظام تصنيف أمراض النباتات</h1>
+            <p class="subtitle">نظام ذكي للكشف عن أمراض النباتات باستخدام الذكاء الاصطناعي</p>
+        </div>
+        
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">📁</div>
+            <h3>انقر أو اسحب الصورة هنا</h3>
+            <p>الصيغ المدعومة: JPG, PNG, JPEG</p>
+            <input type="file" id="fileInput" accept=".jpg,.jpeg,.png" style="display: none;">
+        </div>
+        
+        <img id="image-preview" alt="معاينة الصورة">
+        
+        <div class="controls">
+            <button id="analyzeBtn" disabled>🔍 تحليل الصورة</button>
+            <button id="resetBtn" onclick="resetForm()">🔄 بدء جديد</button>
+        </div>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>جاري تحليل الصورة باستخدام الذكاء الاصطناعي...</p>
+        </div>
+        
+        <div class="result" id="result">
+            <h3 class="result-title">🎯 نتيجة التحليل:</h3>
+            <div class="result-class" id="resultClass">-</div>
+            <div class="result-confidence" id="resultConfidence">-</div>
+            <div class="result-message" id="resultMessage">-</div>
+        </div>
+        
+        <div class="footer">
+            <p>تم التدريب على 16,516 صورة بدقة90% | نظام تصنيف أمراض النباتات © 2024</p>
+        </div>
+    </div>
+
+    <script>
+        // عناصر DOM
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const imagePreview = document.getElementById('image-preview');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const resultDiv = document.getElementById('result');
+        const resultClass = document.getElementById('resultClass');
+        const resultConfidence = document.getElementById('resultConfidence');
+        const resultMessage = document.getElementById('resultMessage');
+        const loadingDiv = document.getElementById('loading');
+
+        // عند النقر على منطقة الرفع
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        // عند اختيار ملف
+        fileInput.addEventListener('change', handleFileSelect);
+
+        function handleFileSelect(event) {
+            const file = event.target.files[0];
+            if (file && file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    imagePreview.src = e.target.result;
+                    imagePreview.style.display = 'block';
+                    analyzeBtn.disabled = false;
+                    resetResult();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // عند النقر على تحليل الصورة
+        analyzeBtn.addEventListener('click', analyzeImage);
+
+        async function analyzeImage() {
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            showLoading(true);
+            analyzeBtn.disabled = true;
+
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                
+                if (result.success) {
+                    showResult(result, false);
+                } else {
+                    showResult(result, true);
+                }
+            } catch (error) {
+                showResult({
+                    class: 'خطأ في الاتصال',
+                    confidence: 0,
+                    message: 'تعذر الاتصال بالخادم'
+                }, true);
+            } finally {
+                showLoading(false);
+                analyzeBtn.disabled = false;
+            }
+        }
+
+        function showResult(result, isError) {
+            resultClass.textContent = result.class;
+            resultConfidence.textContent = `مستوى الثقة: ${(result.confidence * 100).toFixed(2)}%`;
+            resultMessage.textContent = result.message;
+            
+            resultDiv.style.display = 'block';
+            if (isError) {
+                resultDiv.classList.add('error');
+            } else {
+                resultDiv.classList.remove('error');
+            }
+            
+            // تمرير النتيجة إلى الأعلى
+            resultDiv.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function resetResult() {
+            resultDiv.style.display = 'none';
+            resultDiv.classList.remove('error');
+        }
+
+        function resetForm() {
+            fileInput.value = '';
+            imagePreview.style.display = 'none';
+            analyzeBtn.disabled = true;
+            resetResult();
+        }
+
+        function showLoading(show) {
+            loadingDiv.style.display = show ? 'block' : 'none';
+        }
+
+        // تأثيرات السحب والإفلات
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith('image/')) {
+                fileInput.files = e.dataTransfer.files;
+                const event = new Event('change');
+                fileInput.dispatchEvent(event);
+            }
+        });
+
+        // تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🌿 نظام تصنيف أمراض النباتات جاهز للعمل!');
+        });
+    </script>
+</body>
+</html>
